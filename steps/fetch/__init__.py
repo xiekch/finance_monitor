@@ -5,10 +5,10 @@ from steps.fetch.futures import FetchFutures
 from steps.fetch.x_posts import FetchXPosts
 from steps.fetch.weibo_posts import FetchWeiboPosts
 from steps.fetch.morning_data import FetchMorningData
-from steps.fetch.new_stock import FetchNewStockListings
+from steps.fetch.new_stock import FetchNewStockEvents
 
 __all__ = [
-    "FetchNewStockListings",
+    "FetchNewStockEvents",
     "FetchAStock",
     "FetchUSStock",
     "FetchCrypto",

@@ -14,7 +14,7 @@ from steps.fetch import (
     FetchXPosts,
     FetchWeiboPosts,
     FetchMorningData,
-    FetchNewStockListings,
+    FetchNewStockEvents,
 )
 from steps.notify import (
     NewStockNotifyStep,
@@ -92,8 +92,8 @@ TASK_REGISTRY: dict[str, Callable[[], Step]] = {
     "investment_review_monthly": lambda: ReviewStep(kind="monthly"),
     # 持仓分析读本机的 config/holdings.toml，不放进任何复合组，避免被顺带跑起来
     "holdings_advice": lambda: HoldingsAdviceStep() | HoldingsNotifyStep(),
-    # 每天扫一遍新股上市日历，今天有新股上市才推送，没有就不发
-    "new_stock_listing": lambda: FetchNewStockListings() | NewStockNotifyStep(),
+    # 每天扫一遍新股日历：今天可申购、今天上市的新股推送，都没有就不发
+    "new_stock_subscription": lambda: FetchNewStockEvents() | NewStockNotifyStep(),
 }
 
 TASK_KEYS: list[str] = list(TASK_REGISTRY)

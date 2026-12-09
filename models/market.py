@@ -90,6 +90,26 @@ class NewStockListing:
 
 
 @dataclass
+class NewStockSubscription:
+    """一只当天可以申购的新股。拿不到的字段为 None。"""
+
+    symbol: str  # 股票代码
+    subscribe_code: str  # 申购代码（下单时输入的）
+    name: str
+    exchange: str  # 上交所 / 深交所 / 北交所
+    board: str  # 主板 / 创业板 / 科创板 / 北交所 等
+    subscribe_date: date
+    issue_price: Optional[float] = None  # 发行价，元；定价公告前为 None
+    issue_pe: Optional[float] = None  # 发行市盈率
+    industry_pe: Optional[float] = None  # 行业市盈率
+    issue_shares: Optional[float] = None  # 发行总数，万股
+    max_subscribe_shares: Optional[float] = None  # 申购上限，股
+    required_market_value: Optional[float] = None  # 顶格申购需配市值，万元
+    result_date: Optional[date] = None  # 中签号公布日
+    listing_date: Optional[date] = None  # 上市日；通常申购时还没排
+
+
+@dataclass
 class MarketBriefing:
     """标的行情早报（已格式化的 markdown）。"""
 

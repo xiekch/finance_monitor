@@ -287,16 +287,21 @@ cp config/holdings.example.toml config/holdings.toml
 - 加密货币按币安的 USDT 交易对取价，当作美元。
 - 不支持场外基金。
 
-## 新股上市提醒
+## 新股申购与上市提醒
 
-`new_stock_listing` task：每天 09:00 从 akshare（东方财富新股表，覆盖沪深北）查「上市日期」是今天的新股，有就推送一条企微 markdown（名称、代码、板块、发行价、发行市盈率、发行量、申购日），没有就不发。不需要额外密钥。推送用 `NEW_STOCK_WEBHOOK_URL`（可选，逗号分隔多个），没配就用默认 `WECOM_WEBHOOK_URL`。它不在任何复合组里，要单独指定。
+`new_stock_subscription` task：每天 09:00（申购 09:30 才开始，来得及）从 akshare（东方财富新股表，覆盖沪深北）查今天的新股，有就推送一条企微 markdown，都没有就不发：
+
+- **今日新股申购**（打新要在这天操作）：名称、股票代码、板块、申购代码（和股票代码不同时才显示，如科创板）、发行价、发行市盈率（含行业）、申购上限（股）、顶格申购需配市值（万元）、发行量、中签号公布日。发行价还没公布的显示「发行价未公布」。
+- **今日新股上市**（仅供知悉）：名称、代码、板块、发行价、发行市盈率、发行量、申购日。
+
+不需要额外密钥。推送用 `NEW_STOCK_WEBHOOK_URL`（可选，逗号分隔多个），没配就用默认 `WECOM_WEBHOOK_URL`。它不在任何复合组里，要单独指定，并且进程必须常驻，否则不会触发。
 
 ```bash
-# 立即查一次今天有没有新股上市
-.venv/bin/python3 app.py -t new_stock_listing --once
+# 立即查一次今天有没有新股申购/上市
+.venv/bin/python3 app.py -t new_stock_subscription --once
 
 # 常驻，每天 09:00 运行
-.venv/bin/python3 app.py -t new_stock_listing --no-immediate
+.venv/bin/python3 app.py -t new_stock_subscription --no-immediate
 ```
 
 接口连续失败 3 次后任务报错并写入 `logs/app.log`，不会推送。

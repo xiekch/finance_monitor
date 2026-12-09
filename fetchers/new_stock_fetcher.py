@@ -1,11 +1,14 @@
-"""A 股新股上市日历。数据来自 akshare 的东方财富「新股申购与中签」表，覆盖沪、深、北三个交易所。"""
+"""A 股新股日历。数据来自 akshare 的东方财富「新股申购与中签」表，覆盖沪、深、北三个交易所。
+
+两类事件：当天可申购（打新要在这天操作）、当天上市。
+"""
 import asyncio
 import logging
 import time
 from datetime import date
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 
-from models.market import NewStockListing
+from models.market import NewStockListing, NewStockSubscription
 
 _FETCH_ATTEMPTS = 3
 _RETRY_SLEEP_SECONDS = 3
@@ -25,9 +28,46 @@ def fetch_ipo_table() -> Any:
             time.sleep(_RETRY_SLEEP_SECONDS)
 
 
+async def fetch_events_on(day: date) -> Tuple[List[NewStockSubscription], List[NewStockListing]]:
+    """一次请求同时取当天申购和当天上市的新股。"""
+    table = await asyncio.to_thread(fetch_ipo_table)
+    return subscriptions_on(table, day), listings_on(table, day)
+
+
 async def fetch_listings_on(day: date) -> List[NewStockListing]:
     table = await asyncio.to_thread(fetch_ipo_table)
     return listings_on(table, day)
+
+
+def subscriptions_on(table: Any, day: date) -> List[NewStockSubscription]:
+    """表里申购日期等于 ``day`` 的新股，按代码排序。"""
+    if table is None or len(table) == 0:
+        return []
+    result: List[NewStockSubscription] = []
+    for _, row in table.iterrows():
+        if _to_date(row.get("申购日期")) != day:
+            continue
+        symbol = str(row.get("股票代码") or "").strip()
+        if not symbol:
+            continue
+        result.append(NewStockSubscription(
+            symbol=symbol,
+            subscribe_code=str(row.get("申购代码") or "").strip() or symbol,
+            name=str(row.get("股票简称") or "").strip(),
+            exchange=_short_exchange(row.get("交易所")),
+            board=str(row.get("板块") or "").strip(),
+            subscribe_date=day,
+            issue_price=_to_float(row.get("发行价格")),
+            issue_pe=_to_float(row.get("发行市盈率")),
+            industry_pe=_to_float(row.get("行业市盈率")),
+            issue_shares=_to_float(row.get("发行总数")),
+            max_subscribe_shares=_to_float(row.get("申购上限")),
+            required_market_value=_to_float(row.get("顶格申购需配市值")),
+            result_date=_to_date(row.get("中签号公布日")),
+            listing_date=_to_date(row.get("上市日期")),
+        ))
+    result.sort(key=lambda s: s.symbol)
+    return result
 
 
 def listings_on(table: Any, day: date) -> List[NewStockListing]:

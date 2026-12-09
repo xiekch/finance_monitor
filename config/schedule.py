@@ -95,8 +95,8 @@ TASK_SCHEDULE = {
         'type': 'cron',
         'kwargs': {'day': 1, 'hour': 21, 'minute': 10},
     },
-    # 新股上市提醒：每天 09:00 扫描，当天有新股上市才推送
-    'new_stock_listing': {
+    # 新股提醒：每天 09:00 扫描（申购 09:30 开始），当天有新股申购或上市才推送
+    'new_stock_subscription': {
         'type': 'cron',
         'kwargs': {'hour': 9, 'minute': 0},
     },
