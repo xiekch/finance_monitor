@@ -108,8 +108,9 @@ MORNING_WEBHOOK_URL=...               # 可选，行情早报 + 晨间 AI 简报
 # ── 持仓分析（config/holdings.py）──
 HOLDINGS_WEBHOOK_URL=...              # 可选，持仓日报专用 webhook（逗号分隔多个）；不填用默认 webhook
 
-# ── 新股上市提醒（config/new_stock.py）──
-NEW_STOCK_WEBHOOK_URL=...             # 可选，新股上市专用 webhook（逗号分隔多个）；不填用默认 webhook
+# ── 新股申购提醒（config/new_stock.py）──
+NEW_STOCK_WEBHOOK_URL=...             # 可选，新股专用 webhook（逗号分隔多个）；不填用默认 webhook
+NEW_STOCK_INCLUDE_BSE=0               # 可选，1 = 也推送北交所新股；默认 0 跳过
 ```
 
 配置文件按职责拆分：
@@ -287,17 +288,18 @@ cp config/holdings.example.toml config/holdings.toml
 - 加密货币按币安的 USDT 交易对取价，当作美元。
 - 不支持场外基金。
 
-## 新股申购与上市提醒
+## 新股申购提醒
 
-`new_stock_subscription` task：每天 09:00（申购 09:30 才开始，来得及）从 akshare（东方财富新股表，覆盖沪深北）查今天的新股，有就推送一条企微 markdown，都没有就不发：
+`new_stock_subscription` task：每天 09:00（申购 09:30 才开始，来得及）从 akshare（东方财富新股表，覆盖沪深北）查今天可申购的新股，有就推送一条企微 markdown，没有就不发。不提醒上市日。
 
-- **今日新股申购**（打新要在这天操作）：名称、股票代码、板块、申购代码（和股票代码不同时才显示，如科创板）、发行价、发行市盈率（含行业）、申购上限（股）、顶格申购需配市值（万元）、发行量、中签号公布日。发行价还没公布的显示「发行价未公布」。
-- **今日新股上市**（仅供知悉）：名称、代码、板块、发行价、发行市盈率、发行量、申购日。
+内容：名称、股票代码、板块、申购代码（和股票代码不同时才显示，如科创板）、发行价、发行市盈率（含行业）、申购上限（股）、顶格申购需配市值（万元）、发行量、中签号公布日。发行价还没公布的显示「发行价未公布」。
+
+**默认不含北交所**：北交所按比例配售，不足 100 股的零头汇总后按申购数量从大到小补配，小资金基本分不到。要推送北交所，设 `NEW_STOCK_INCLUDE_BSE=1`。
 
 不需要额外密钥。推送用 `NEW_STOCK_WEBHOOK_URL`（可选，逗号分隔多个），没配就用默认 `WECOM_WEBHOOK_URL`。它不在任何复合组里，要单独指定，并且进程必须常驻，否则不会触发。
 
 ```bash
-# 立即查一次今天有没有新股申购/上市
+# 立即查一次今天有没有新股申购
 .venv/bin/python3 app.py -t new_stock_subscription --once
 
 # 常驻，每天 09:00 运行

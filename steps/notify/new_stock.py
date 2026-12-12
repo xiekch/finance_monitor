@@ -2,16 +2,16 @@ import logging
 
 from clients.wechat_notifier import WeChatNotifier
 from config.new_stock import NEW_STOCK_WEBHOOK_URLS
-from models.market import NewStockListing, NewStockSubscription
+from models.market import NewStockSubscription
 from steps.notify.base import BaseNotifyStep
 
 
-def _head(s) -> str:
+def _head(s: NewStockSubscription) -> str:
     place = s.exchange if s.board in ("", s.exchange) else f"{s.exchange} {s.board}"
     return f"**{s.name}**（{s.symbol}）{place}".rstrip()
 
 
-def _pe_text(s) -> str | None:
+def _pe_text(s: NewStockSubscription) -> str | None:
     if s.issue_pe is None:
         return None
     text = f"发行市盈率 {s.issue_pe:.2f}"
@@ -20,7 +20,7 @@ def _pe_text(s) -> str | None:
     return text
 
 
-def format_subscription_section(subs: list[NewStockSubscription]) -> str:
+def format_new_stock_message(subs: list[NewStockSubscription]) -> str:
     day = subs[0].subscribe_date
     lines = [f"## 📝 今日新股申购（{day.isoformat()}）共 {len(subs)} 只", ""]
     for s in subs:
@@ -47,40 +47,8 @@ def format_subscription_section(subs: list[NewStockSubscription]) -> str:
     return "\n".join(lines)
 
 
-def format_listing_section(listings: list[NewStockListing]) -> str:
-    day = listings[0].listing_date
-    lines = [f"## 🆕 今日新股上市（{day.isoformat()}）共 {len(listings)} 只", ""]
-    for s in listings:
-        details = []
-        if s.issue_price is not None:
-            details.append(f"发行价 {s.issue_price:.2f} 元")
-        pe = _pe_text(s)
-        if pe:
-            details.append(pe)
-        if s.issue_shares is not None:
-            details.append(f"发行 {s.issue_shares:.0f} 万股")
-        if s.subscribe_date is not None:
-            details.append(f"申购日 {s.subscribe_date.isoformat()}")
-        lines.append(f"- {_head(s)}")
-        if details:
-            lines.append(f"  {'，'.join(details)}")
-    return "\n".join(lines)
-
-
-def format_new_stock_message(
-    subscriptions: list[NewStockSubscription], listings: list[NewStockListing]
-) -> str:
-    """申购在前（要操作），上市在后（仅供知悉）。两段都没有时返回空串。"""
-    sections = []
-    if subscriptions:
-        sections.append(format_subscription_section(subscriptions))
-    if listings:
-        sections.append(format_listing_section(listings))
-    return "\n\n".join(sections)
-
-
 class NewStockNotifyStep(BaseNotifyStep):
-    """新股推送：今天有申购或上市的才发，都没有就静默。
+    """新股申购推送：今天有可申购的才发，没有就静默。
 
     配置了 NEW_STOCK_WEBHOOK_URL 就发到专用群，否则用默认 webhook。
     """
@@ -93,15 +61,12 @@ class NewStockNotifyStep(BaseNotifyStep):
 
     async def process(self, items: list) -> list:
         subscriptions = [i for i in items if isinstance(i, NewStockSubscription)]
-        listings = [i for i in items if isinstance(i, NewStockListing)]
-        if not subscriptions and not listings:
-            logging.info(f"[{self.name}] 今天没有新股申购或上市，不推送")
+        if not subscriptions:
+            logging.info(f"[{self.name}] 今天没有新股申购，不推送")
             return []
-        ok = self.notifier.send_markdown(format_new_stock_message(subscriptions, listings))
+        ok = self.notifier.send_markdown(format_new_stock_message(subscriptions))
         if ok:
-            logging.info(
-                f"[{self.name}] 新股推送成功，申购 {len(subscriptions)} 只，上市 {len(listings)} 只"
-            )
+            logging.info(f"[{self.name}] 新股申购推送成功，{len(subscriptions)} 只")
         else:
-            logging.error(f"[{self.name}] 新股推送失败")
+            logging.error(f"[{self.name}] 新股申购推送失败")
         return []
